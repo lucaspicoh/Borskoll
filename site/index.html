@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Börskoll</title>
+<meta name="claude:search" content="En svensk börsapp för mobilen. Visar bolagens senaste nyheter, aktier på väg upp med nyheten bakom eller en varning när ingen nyhet hittats, hur ofta signalerna stämt det senaste året och en låtsasportfölj. Vit med svart text och en gul ruta för nyckeltalet. Även kallad aktiebevakning, nyhetsflöde, stock tracker eller momentum screener.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f1f4f6);--soft:light-dark(#56616b,#a4b0ba);--line:light-dark(#dde2e6,#2b343c);--tint:light-dark(#f1f3f5,#1b2228);--hot:#ffd84a;--up:light-dark(#08704a,#5fd6a1);--down:light-dark(#b3261e,#ff9086)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:800}h2{font-size:22px;margin:28px 0 10px}h3{font-size:19px}
+p{margin:6px 0}a{color:inherit}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+button{border:0;background:var(--tint);padding:8px 16px;font-weight:600;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg)}
+input,select{width:100%;border:1px solid var(--line);background:var(--bg);padding:8px 12px}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:auto;padding-inline:16px}
+.soft{color:var(--soft);font-size:14px}.up{color:var(--up)}.down{color:var(--down)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.empty{background:var(--tint);border-radius:10px;padding:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 0 0}header .row{justify-content:space-between}
+h1{font-size:32px}
+#demo{background:var(--ink);color:var(--bg);padding:10px 0;font-size:15px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);margin-top:12px;z-index:2}
+nav .wrap{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between}
+nav button{background:none;border-radius:0;padding:10px 4px;border-bottom:4px solid transparent;color:var(--soft)}
+nav [aria-current]{color:var(--ink);border-color:var(--hot)}
+main{padding-block:18px 40px}
+</style>
+<div id="demo" hidden><div class="wrap"><b>Exempel.</b> Alla bolag, nyheter och kurser här är påhittade.</div></div>
+<header><div class="wrap row"><h1>Börskoll</h1><span class="soft" id="fresh">Hämtar…</span></div></header>
+<nav aria-label="Delar"><div class="wrap"><button data-tab="up">På väg upp</button><button data-tab="news">Nyheter</button><button data-tab="list">Bolag</button><button data-tab="play">Låtsas</button></div></nav>
+<main class="wrap">
+
+<style>
+.slab{background:var(--hot);color:#101418;border-radius:12px;padding:16px 18px}.slab b{display:block;font-size:44px;line-height:1.05;font-weight:800}
+.card{border-top:2px solid var(--ink);padding:14px 0 18px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.pct{font-size:26px;font-weight:800;line-height:1.1;text-align:right;font-variant-numeric:tabular-nums}
+.why{margin:8px 0;padding-left:20px}.why li{margin:2px 0}
+.found,.none{border-radius:10px;padding:10px 14px;margin-top:10px}.found{background:var(--tint)}.none{background:light-dark(#fde6e3,#40211e)}
+.found a{font-weight:600}.card svg{display:block;width:100%;height:70px;margin-top:10px}
+.card summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.sig{display:grid;gap:14px}.sig div p{margin:2px 0}
+.track{height:10px;background:var(--tint);border-radius:5px;overflow:hidden;position:relative}.track i{display:block;height:100%;background:var(--ink)}
+.track u{position:absolute;top:0;bottom:0;width:3px;background:#e07a00}
+</style>
+<section id="up">
+  <div id="lock" hidden class="empty"><h3>Lås upp kurserna</h3><p>Skriv lösenordet du valde på GitHub. Det sparas bara i den här webbläsaren.</p><form id="lockForm" class="row"><input id="pw" type="password" aria-label="Lösenord" autocomplete="current-password" style="flex:1"><button class="main">Lås upp</button></form><p id="lockMsg" role="status"></p></div>
+  <div id="upBody"></div>
+</section>
+<style>
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.it{display:block;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}.it b{font-weight:600;overflow-wrap:anywhere}
+.tag{background:var(--hot);color:#101418;border-radius:5px;padding:1px 7px;font-size:13px;font-weight:600}
+</style>
+<section id="news" hidden><div class="seg"><button data-seg="mine">Mina bolag</button><button data-seg="all">Alla</button></div><input id="find" placeholder="Sök i nyheterna" aria-label="Sök i nyheterna"><div id="newsBody"></div></section>
+<style>
+.co{display:grid;grid-template-columns:minmax(0,1fr) 90px 72px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.co svg{width:90px;height:34px}.co>:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+<section id="list" hidden><div id="listBody"></div></section>
+<style>
+#deal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}#deal select{grid-column:1/-1}
+.hold{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+</style>
+<section id="play" hidden><div id="playBody"></div>
+  <div id="dealBox"><div class="empty" style="margin-top:14px"><h3>Låt appen köpa</h3><p>Köper för alla pengar du har kvar, lika mycket i varje bolag som har en signal, en nyhet bakom sig och tillräckligt stor handel.</p><button class="main" id="auto">Köp för allt</button><p id="autoMsg" role="status"></p><p class="soft">Ett test av en enkel regel med låtsaspengar, inte ett tips att köpa på riktigt.</p></div><h2>Köp med låtsaspengar</h2><form id="deal"><select id="dealCo" aria-label="Bolag"></select><input id="dealKr" type="number" inputmode="numeric" min="1" placeholder="Belopp i kr" aria-label="Belopp i kronor"><button class="main">Köp</button></form><p id="dealMsg" role="status"></p></div>
+  <div id="holds"></div><button id="reset" style="margin-top:18px">Börja om med 100 000 kr</button>
+  <p class="soft">Köp och sälj räknas till senaste stängningskursen med 0,25 % avgift. I verkligheten kan du få en sämre kurs.</p>
+</section>
+<p class="soft" style="margin-top:28px">Börskoll visar information och är ingen investeringsrådgivning. En uppgång säger inte att aktien fortsätter upp, och du kan förlora pengar.</p>
+</main>
+<style>
+#co{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--ink)}
+#co::backdrop{background:#000a}
+@media(min-width:720px){#co{width:640px;height:90%;margin:auto;border-radius:14px}}
+#coIn{padding:16px 16px 40px}#chart{position:relative;height:190px;margin:4px 0 8px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#chart svg{display:block;width:100%;height:100%}#chart i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--soft);pointer-events:none}
+#chart u{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--hot);border:3px solid var(--ink);pointer-events:none}
+#read{min-height:56px;margin:12px 0 0}#read b{font-size:19px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.facts b{display:block}
+.trade{background:var(--tint);border-radius:12px;padding:14px 16px;margin-top:16px}.trade h3{margin-bottom:8px}.trade button{background:var(--bg)}.trade button.main{background:var(--ink)}
+.link{background:none;padding:0;min-height:0;text-align:start;font:inherit;border-radius:4px}button.co{width:100%;background:none;border-radius:0;text-align:start;font-weight:400}
+h3 .link{font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;min-height:32px}
+</style>
+<dialog id="co" aria-label="Bolag"><div id="coIn"></div></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const ram = {}, mem = { get(k, d) { try { return JSON.parse(localStorage.getItem('bk.' + k)) ?? ram[k] ?? d; } catch { return ram[k] ?? d; } }, set(k, v) { ram[k] = v; try { localStorage.setItem('bk.' + k, JSON.stringify(v)); } catch {} } };
+const nf = (x, d = 1) => x.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d }), pc = x => (x > 0 ? '+' : '') + nf(x * 100) + ' %', kr = x => nf(x, 0) + ' kr', dir = x => x >= 0 ? 'up' : 'down';
+const mean = a => a.reduce((s, x) => s + x, 0) / (a.length || 1), sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+let cos = [], news = { items: [] }, prices = null, locked = null, demo = false, tab = mem.get('tab', 'up'), seg = 'mine', open = new Set();
+
+/* ---------- signaler ---------- */
+const SIG = {
+  jump: { name: 'Ovanligt stor uppgång', test: (s, i) => { const r = s.r.slice(i - 60, i); return s.r[i] > 0 && s.r[i] > 2 * sd(r); }, why: (s, i) => `Steg ${pc(s.r[i])}, mer än dubbelt så mycket som aktien brukar röra sig på en dag` },
+  volume: { name: 'Mycket större handel', test: (s, i) => s.r[i] > 0 && s.v[i] > 2 * mean(s.v.slice(i - 20, i)), why: (s, i) => `Handeln är ${nf(s.v[i] / mean(s.v.slice(i - 20, i)))} gånger större än vanligt` },
+  high: { name: 'Högsta på 3 månader', test: (s, i) => s.c[i] > Math.max(...s.c.slice(i - 60, i)), why: () => 'Högsta stängningskursen på 3 månader' },
+  cross: { name: 'Över 50 dagars medel', test: (s, i) => { const m = k => mean(s.c.slice(k - 49, k + 1)); return s.c[i] > m(i) && s.c[i - 1] <= m(i - 1); }, why: () => 'Gick över sitt medelvärde för de senaste 50 dagarna' }
+};
+const prep = s => ({ ...s, r: s.c.map((c, i) => i ? c / s.c[i - 1] - 1 : 0) });
+function rising() {
+  return cos.filter(c => prices[c.ticker]).map(c => {
+    const s = prices[c.ticker], i = s.c.length - 1, hits = Object.keys(SIG).filter(k => SIG[k].test(s, i));
+    return { ...c, s, i, hits, day: s.r[i], month: s.c[i] / s.c[Math.max(0, i - 21)] - 1, turn: mean(s.c.slice(-20).map((x, k) => x * s.v[s.v.length - 20 + k])) };
+  }).filter(x => x.hits.length && x.day > 0).sort((a, b) => b.hits.length - a.hits.length || b.day - a.day);
+}
+/* Hur gick det efter signalen, jämfört med en vanlig dag för samma aktier? */
+function history(days) {
+  const base = [], out = Object.fromEntries(Object.keys(SIG).map(k => [k, []]));
+  for (const s of Object.values(prices)) for (let i = 61; i + days < s.c.length; i++) {
+    const f = s.c[i + days] / s.c[i] - 1; base.push(f);
+    for (const k in SIG) if (SIG[k].test(s, i)) out[k].push(f);
+  }
+  return { base, out };
+}
+const share = a => a.filter(x => x > 0).length / (a.length || 1);
+
+/* ---------- ritning ---------- */
+function line(c, w, h) {
+  const lo = Math.min(...c), hi = Math.max(...c), p = c.map((v, i) => `${(i / (c.length - 1) * w).toFixed(1)},${(h - 3 - (v - lo) / (hi - lo || 1) * (h - 6)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p}" fill="none" stroke="${c[c.length - 1] >= c[0] ? 'var(--up)' : 'var(--down)'}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const when = t => new Date(t).toLocaleString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const nameOf = t => (cos.find(c => c.ticker === t) || {}).name, safe = u => /^https?:\/\//.test(u) ? esc(u) : '#';
+const item = n => `<a class="it" href="${safe(n.link)}" ${demo ? 'data-demo' : 'target="_blank" rel="noopener"'}><b>${esc(n.title)}</b><span class="row soft" style="margin-top:4px">${n.tag ? `<span class="tag">${esc(n.tag)}</span>` : ''}<span>${esc(nameOf(n.t) || n.who || '')}</span><span>${esc(n.source)} · ${when(n.at)}</span></span></a>`;
+function drawUp() {
+  $('lock').hidden = !!prices || !locked;
+  if (!prices) { $('upBody').innerHTML = locked ? '' : '<div class="empty"><h3>Inga kurser än</h3><p>Nyheterna fungerar redan. Lägg in kursnyckeln på GitHub enligt instruktionen för att se aktier på väg upp.</p></div>'; return; }
+  const up = rising(), last = Object.values(prices).map(s => s.d[s.d.length - 1]).sort().pop();
+  const h = [5, 21].map(history), n5 = h[0], n21 = h[1];
+  $('upBody').innerHTML = `<div class="slab"><b>${up.length} av ${Object.keys(prices).length}</b>bolag gav en signal vid stängning ${new Date(last + 'T12:00').toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' })}</div><div style="margin-top:18px">` + (up.map(x => {
+    const near = newsFor(x), thin = x.turn < 5e6;
+    return `<article class="card"><div class="top"><div><h3><button class="link" data-co="${esc(x.ticker)}">${esc(x.name)}</button></h3><span class="soft">${esc(x.ticker.replace('.ST', ''))} · ${nf(x.s.c[x.i], 2)} kr</span></div><div class="pct ${dir(x.day)}">${pc(x.day)}<div class="soft" style="font-weight:400">1 månad ${pc(x.month)}</div></div></div>
+    <ul class="why">${x.hits.map(k => `<li>${SIG[k].why(x.s, x.i)}</li>`).join('')}</ul>
+    ${near.length ? `<div class="found"><span class="soft">Nyhet hittad</span><br><a href="${safe(near[0].link)}" ${demo ? 'data-demo' : 'target="_blank" rel="noopener"'}>${esc(near[0].title)}</a><br><span class="soft">${esc(near[0].source)} · ${when(near[0].at)}${near.length > 1 ? ` · ${near.length - 1} till` : ''}</span></div>` : `<div class="none"><b>Ingen nyhet hittad.</b> ${thin ? 'Aktien handlas dessutom lite, så kursen är lätt att påverka. Var extra försiktig.' : 'Något kan ha missats. Leta själv innan du drar en slutsats.'}</div>`}
+    <details data-open="${esc(x.ticker)}" ${open.has(x.ticker) ? 'open' : ''}><summary>Titta närmare</summary><div data-co="${esc(x.ticker)}" style="cursor:pointer">${line(x.s.c.slice(-125), 600, 70)}</div><p class="soft">Kursen de senaste 6 månaderna, tryck för större graf. Handlas för ungefär ${nf(x.turn / 1e6)} miljoner kr per dag${thin ? ', vilket är lite' : ''}.</p><ul class="why"><li>Kommer nyheten från bolaget självt?</li><li>Är den ny, eller en upprepning?</li><li>Hade kursen redan stigit före nyheten?</li><li>Vad säger senaste rapporten?</li></ul></details><button class="main" data-co="${esc(x.ticker)}">Öppna och köp</button></article>`;
+  }).join('') || '<p class="empty">Ingen av dina bolag gav någon signal den senaste börsdagen. Det är helt normalt.</p>') + `</div>
+  <h2>Stämmer signalerna?</h2><p class="soft">Så ofta låg kursen högre 5 börsdagar efter signalen, det senaste året för dina bolag. Den orange linjen är en vanlig dag: ${Math.round(share(n5.base) * 100)} %.</p><div class="sig">${Object.keys(SIG).map(k => { const a = n5.out[k], b = n21.out[k]; return `<div><div class="row" style="justify-content:space-between"><b>${SIG[k].name}</b><span>${a.length ? Math.round(share(a) * 100) + ' %' : '–'}</span></div><div class="track"><i style="width:${share(a) * 100}%"></i><u style="left:${share(n5.base) * 100}%"></u></div><p class="soft">${!a.length ? 'Har inte hänt det senaste året.' : `${a.length} gånger. I snitt ${pc(mean(a))} efter 5 dagar och ${b.length ? pc(mean(b)) : '–'} efter en månad. Vanlig dag: ${pc(mean(n5.base))} och ${pc(mean(n21.base))}.`}</p></div>`; }).join('')}</div><p class="soft">Ett år och ett fåtal bolag är ett litet underlag. Skillnader på några procentenheter kan vara ren slump.</p>`;
+}
+function drawNews() {
+  document.querySelectorAll('[data-seg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.seg === seg));
+  const q = $('find').value.trim().toLowerCase(), l = news.items.filter(n => (seg === 'all' || n.t) && (!q || (n.title + ' ' + (n.who || '') + ' ' + (nameOf(n.t) || '')).toLowerCase().includes(q)));
+  $('newsBody').innerHTML = l.slice(0, 150).map(item).join('') || '<p class="empty" style="margin-top:12px">Inga nyheter här just nu. Alla bolag publicerar inte på de källor som appen läser.</p>';
+  const s = Object.entries(news.sources || {}); if (s.length) $('newsBody').insertAdjacentHTML('beforeend', `<p class="soft">Källor: ${s.map(([k, v]) => esc(k) + (v === null ? ' (svarade inte senast)' : '')).join(', ')}</p>`);
+}
+function drawList() {
+  $('listBody').innerHTML = '<h2 style="margin-top:0">Bolag du följer</h2><p class="soft">Tryck på ett bolag för att se mer och köpa.</p>' + cos.map(c => { const s = prices && prices[c.ticker], n = s && s.c.length - 1; return `<button class="co" data-co="${esc(c.ticker)}"><div><b>${esc(c.name)}</b><br><span class="soft">${esc(c.ticker.replace('.ST', ''))}${s ? ' · ' + nf(s.c[n], 2) + ' kr' : ''}</span></div>${s ? line(s.c.slice(-63), 90, 34) + `<span class="${dir(s.r[n])}">${pc(s.r[n])}</span>` : '<span></span><span class="soft">–</span>'}</button>`; }).join('') + '<p class="soft">Kurvan visar 3 månader och siffran senaste börsdagen. Listan ändras i filen companies.json på GitHub, högst 20 bolag.</p>';
+}
+
+/* ---------- låtsasportfölj ---------- */
+const FEE = .0025, pkey = () => demo ? 'play.demo' : 'play', price = t => { const s = prices[t]; return s && s.c[s.c.length - 1]; };
+const fresh = () => ({ cash: 1e5, from: Object.values(prices).map(s => s.d[s.d.length - 1]).sort().pop(), own: {} });
+const book = () => { let p = mem.get(pkey()); if (!p) { p = fresh(); mem.set(pkey(), p); } return p; };
+function drawPlay() {
+  $('dealBox').hidden = $('reset').hidden = !prices;
+  if (!prices) { $('holds').innerHTML = ''; $('playBody').innerHTML = '<p class="empty">Låtsasportföljen behöver kurser. Lås upp dem under På väg upp.</p>'; return; }
+  const p = book(), own = Object.entries(p.own).map(([t, o]) => ({ t, ...o, now: price(t) ?? o.cost / o.n })), tot = p.cash + own.reduce((s, o) => s + o.n * o.now, 0);
+  const all = mean(Object.values(prices).map(s => { const i = s.d.findIndex(d => d >= p.from); return s.c[s.c.length - 1] / s.c[i < 0 ? s.c.length - 1 : i] - 1; }));
+  $('playBody').innerHTML = `<div class="slab"><b>${kr(tot)}</b>${pc(tot / 1e5 - 1)} sedan ${p.from}. Lika mycket i alla bolag på listan: ${pc(all)}</div><p>${kr(p.cash)} kvar att köpa för</p>`;
+  const v = $('dealCo').value; $('dealCo').innerHTML = cos.filter(c => prices[c.ticker]).map(c => `<option value="${esc(c.ticker)}">${esc(c.name)}, ${nf(price(c.ticker), 2)} kr</option>`).join(''); if (v) $('dealCo').value = v;
+  $('holds').innerHTML = own.length ? '<h2>Du äger</h2>' + own.map(o => `<div class="hold"><div><button class="link" data-co="${esc(o.t)}"><b><u>${esc(nameOf(o.t) || o.t)}</u></b></button><br><span class="soft">${o.n} st · ${kr(o.n * o.now)}</span></div><b class="${dir(o.n * o.now - o.cost)}">${pc(o.n * o.now / o.cost - 1)}</b><button data-sell="${esc(o.t)}">Sälj</button></div>`).join('') : '';
+}
+/* Köp och sälj: samma regler från bolagssidan och från Låtsas. */
+function buy(t, amount) {
+  const p = book(), x = price(t), sum = Math.min(+amount || 0, p.cash), n = Math.floor(sum / (x * (1 + FEE)) + 1e-9);
+  if (!(n > 0)) return +amount > 0 ? `Det räcker inte till en aktie. En kostar ${nf(x * (1 + FEE), 2)} kr och du har ${kr(p.cash)}.` : 'Skriv hur mycket du vill köpa för.';
+  const cost = n * x * (1 + FEE), o = p.own[t] || { n: 0, cost: 0 }; p.own[t] = { n: o.n + n, cost: o.cost + cost }; p.cash = Math.max(0, p.cash - cost); mem.set(pkey(), p);
+  return `Köpte ${n} st för ${kr(cost)}.` + (+amount > p.cash + cost + 1 ? ' Mer räckte inte pengarna till.' : '');
+}
+function sell(t, part) {
+  const p = book(), o = p.own[t]; if (!o) return '';
+  if (price(t) === undefined) return 'Det finns ingen kurs för bolaget just nu.';
+  const n = Math.max(1, Math.floor(o.n * part)), got = n * price(t) * (1 - FEE), gain = got - o.cost * n / o.n; p.cash += got;
+  if (n >= o.n) delete p.own[t]; else p.own[t] = { n: o.n - n, cost: o.cost * (1 - n / o.n) }; mem.set(pkey(), p);
+  return `Sålde ${n} st för ${kr(got)}. ${gain >= 0 ? 'Vinst' : 'Förlust'}: ${kr(Math.abs(gain))}.`;
+}
+$('deal').onsubmit = e => { e.preventDefault(); $('dealMsg').textContent = buy($('dealCo').value, $('dealKr').value); $('dealKr').value = ''; drawPlay(); };
+$('holds').onclick = e => { const t = e.target.dataset.sell; if (t) { $('dealMsg').textContent = sell(t, 1); drawPlay(); } };
+
+const newsFor = x => { const end = Date.parse(x.s.d[x.i] + 'T23:59:59'); return news.items.filter(n => n.t === x.ticker && Date.parse(n.at) <= end + 864e5 && Date.parse(n.at) > end - 3 * 864e5); };
+$('auto').onclick = () => {
+  const cash = book().cash, pick = rising().filter(x => x.turn >= 5e6 && newsFor(x).length);
+  if (cash < 100) { $('autoMsg').textContent = 'Du har inga pengar kvar. Sälj något eller börja om först.'; return; }
+  if (!pick.length) { $('autoMsg').textContent = 'Inget bolag klarar regeln i dag, så appen köpte inget. Prova igen nästa börsdag.'; return; }
+  const got = pick.filter(x => buy(x.ticker, cash / pick.length).startsWith('Köpte')).map(x => x.name), used = cash - book().cash;
+  $('autoMsg').textContent = got.length ? `Köpte ${got.join(' och ')} för ${kr(used)}.` : 'Pengarna räckte inte till någon aktie.'; drawPlay();
+};
+
+/* ---------- bolagssidan ---------- */
+let co = null, span = 63, mark = null;
+/* Tryck eller dra i grafen: visa datum, kurs och skillnad mot periodens början. */
+function point(k) {
+  const s = prices[co], c = s.c.slice(-span), d = s.d.slice(-span), g = $('chart'), [ln, dot] = [g.querySelector('i'), g.querySelector('u')];
+  mark = k; ln.hidden = dot.hidden = k === null;
+  if (k === null) { $('read').innerHTML = '<span class="soft">Tryck eller dra i grafen för att se kursen en viss dag.</span>'; return; }
+  k = mark = Math.max(0, Math.min(c.length - 1, k));
+  const lo = Math.min(...c), hi = Math.max(...c), x = k / (c.length - 1) * 100, y = (187 - (c[k] - lo) / (hi - lo || 1) * 184) / 190 * 100, day = new Date(d[k] + 'T12:00').toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }), f = c[k] / c[0] - 1, now = c[c.length - 1] / c[k] - 1;
+  ln.style.left = dot.style.left = x + '%'; dot.style.top = y + '%'; g.setAttribute('aria-valuenow', k); g.setAttribute('aria-valuetext', `${day}, ${nf(c[k], 2)} kr`);
+  $('read').innerHTML = `<b>${nf(c[k], 2)} kr</b> · ${day}<br><span class="soft">${k ? `<span class="${dir(f)}">${pc(f)}</span> sedan start · ` : ''}${k < c.length - 1 ? `<span class="${dir(now)}">${pc(now)}</span> till i dag` : 'senaste kursen'}</span>`;
+}
+let drag = false;
+const feel = e => { const b = $('chart').getBoundingClientRect(); point(Math.round((e.clientX - b.left) / b.width * (Math.min(span, prices[co].c.length) - 1))); };
+$('co').addEventListener('pointerdown', e => { const g = e.target.closest('#chart'); if (g) { drag = true; try { g.setPointerCapture(e.pointerId); } catch {} feel(e); } });
+$('co').addEventListener('pointermove', e => { if (e.target.closest('#chart') && (drag || e.pointerType === 'mouse')) feel(e); });
+for (const n of ['pointerup', 'pointercancel']) $('co').addEventListener(n, () => drag = false);
+$('co').addEventListener('keydown', e => { const m = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (m && e.target.id === 'chart') { e.preventDefault(); point((mark ?? Math.min(span, prices[co].c.length)) + m); } });
+function drawCo(msg = '') {
+  const s = prices && prices[co], l = news.items.filter(n => n.t === co).slice(0, 15), n = s && s.c.length - 1;
+  let h = `<div class="top"><div><h2 style="margin:0">${esc(nameOf(co) || co)}</h2><span class="soft">${esc(co.replace('.ST', ''))}</span></div><button data-close>Stäng</button></div>`;
+  if (s) {
+    const c = s.c.slice(-span), ch = s.c[n] / c[0] - 1, o = book().own[co], x = s.c[n], yr = s.c.slice(-250);
+    h += `<div class="row" style="align-items:baseline;margin-top:12px"><span class="pct">${nf(x, 2)} kr</span><b class="${dir(s.r[n])}">${pc(s.r[n])} senaste dagen</b></div><p id="read" aria-live="polite"></p><div id="chart" tabindex="0" role="slider" aria-label="Kursgraf. Dra eller använd piltangenterna." aria-valuemin="0" aria-valuemax="${c.length - 1}">${line(c, 600, 190)}<i hidden></i><u hidden></u></div>
+    <div class="seg" style="margin:8px 0">${[[21, '1 mån'], [63, '3 mån'], [250, '1 år']].map(([d, t]) => `<button data-span="${d}" aria-pressed="${d === span}">${t}</button>`).join('')}</div><p class="${dir(ch)}"><b>${pc(ch)}</b> under perioden</p>
+    <div class="facts"><div><span class="soft">Högst på 1 år</span><b>${nf(Math.max(...yr), 2)}</b></div><div><span class="soft">Lägst på 1 år</span><b>${nf(Math.min(...yr), 2)}</b></div><div><span class="soft">Handel per dag</span><b>${nf(mean(s.c.slice(-20).map((v, k) => v * s.v[s.v.length - 20 + k])) / 1e6)} mkr</b></div></div>
+    <div class="trade"><h3>Köp med låtsaspengar</h3><p>Du har <b>${kr(book().cash)}</b> att köpa för.</p><input id="coKr" type="number" inputmode="numeric" min="1" placeholder="Belopp i kr" aria-label="Belopp i kronor"><div class="row" style="margin:8px 0">${[1000, 5000, 10000].map(v => `<button data-kr="${v}">${nf(v, 0)}</button>`).join('')}<button data-kr="all">Allt</button></div><button class="main" id="coBuy" style="width:100%">Köp</button>
+    ${o ? `<p style="margin-top:14px">Du äger <b>${o.n} st</b>, värda ${kr(o.n * x)} <b class="${dir(o.n * x - o.cost)}">(${pc(o.n * x / o.cost - 1)})</b></p><div class="row">${o.n > 1 ? '<button data-part="0.5">Sälj hälften</button>' : ''}<button data-part="1">Sälj allt</button></div>` : ''}<p role="status"><b>${esc(msg)}</b></p></div>`;
+  } else h += '<p class="empty" style="margin-top:14px">Det finns inga kurser för bolaget än, så det går inte att köpa.</p>';
+  $('coIn').innerHTML = h + '<h2>Nyheter</h2>' + (l.map(item).join('') || '<p class="soft">Inga nyheter de senaste 30 dagarna i källorna som appen läser.</p>');
+  if (s) point(mark);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-co]'); if (b) { co = b.dataset.co; span = 63; mark = null; drawCo(); $('co').showModal(); $('co').scrollTop = 0; } });
+$('co').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if ('close' in d) $('co').close();
+  else if (d.span) { const v = $('coKr').value; span = +d.span; mark = null; drawCo(); $('coKr').value = v; }
+  else if (d.kr) $('coKr').value = d.kr === 'all' ? Math.floor(book().cash) : d.kr;
+  else if (b.id === 'coBuy') drawCo(buy(co, $('coKr').value));
+  else if (d.part) drawCo(sell(co, +d.part));
+};
+$('co').onclose = () => { co = null; draw(); };
+let sure = 0; $('reset').onclick = () => { if (Date.now() - sure > 4000) { sure = Date.now(); $('reset').textContent = 'Tryck igen för att börja om'; setTimeout(() => $('reset').textContent = 'Börja om med 100 000 kr', 4000); return; } sure = 0; mem.set(pkey(), fresh()); $('reset').textContent = 'Börja om med 100 000 kr'; drawPlay(); };
+
+/* ---------- data ---------- */
+function draw() {
+  ['up', 'news', 'list', 'play'].forEach(t => $(t).hidden = t !== tab);
+  document.querySelectorAll('nav button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  ({ up: drawUp, news: drawNews, list: drawList, play: drawPlay })[tab]();
+}
+const usePrices = o => prices = Object.fromEntries(Object.entries(o).filter(([, s]) => s.c.length > 62).map(([k, s]) => [k, prep(s)]));
+async function unlock(pw) {
+  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), L = locked;
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b(L.salt), iterations: L.rounds }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  usePrices(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(L.iv) }, key, b(L.data)))).series);
+}
+$('lockForm').onsubmit = async e => { e.preventDefault(); $('lockMsg').textContent = 'Låser upp…'; try { await unlock($('pw').value); mem.set('pw', $('pw').value); $('lockMsg').textContent = ''; draw(); } catch { $('lockMsg').textContent = 'Fel lösenord.'; } };
+const load = async n => { const r = await fetch(n + '?t=' + Math.floor(Date.now() / 6e4)); if (!r.ok) throw r.status; return r.json(); };
+async function refresh(first) {
+  try { [news, cos] = await Promise.all([load('news.json'), load('companies.json')]); }
+  catch (e) { if (first && !/github\.io$/.test(location.hostname)) return example(); $('fresh').textContent = 'Kunde inte hämta nyheter just nu'; return; }
+  $('fresh').textContent = 'Nyheter ' + when(news.at);
+  try { const l = await load('prices.json'); if (!locked || l.iv !== locked.iv) { locked = l; const pw = mem.get('pw'); if (pw) try { await unlock(pw); } catch {} } } catch {}
+  draw();
+}
+function example() {
+  demo = true; $('demo').hidden = false; $('fresh').textContent = 'Exempel';
+  const N = [['Nordvik Energi', 'NVIK', 142, .084, 3.1], ['Fjällräv Bioteknik', 'FBIO', 4.2, .31, 12], ['Mälarverken', 'MALV', 88, .012, 1.1], ['Granit Bygg', 'GRAN', 61, -.008, .9], ['Östersjö Shipping', 'OSJO', 210, .036, 2.4], ['Silverån Gruv', 'SILV', 33, -.021, 1.3], ['Tallbacken Skog', 'TALL', 118, .004, .8], ['Kompass Data', 'KOMP', 176, -.012, 1]];
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(6.2832 * rnd());
+  const days = [], d = new Date(); d.setHours(12); while (days.length < 250) { if (d.getDay() % 6) days.unshift(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`); d.setDate(d.getDate() - 1); }
+  cos = N.map(x => ({ name: x[0], ticker: x[1] + '.ST' }));
+  usePrices(Object.fromEntries(N.map(([, t, p, last, vol], k) => { const c = [p]; for (let i = 1; i < 249; i++) c.push(c[i - 1] * (1 + .0004 + g() * (k === 1 ? .028 : .014))); c.push(c[248] * (1 + last)); const v0 = k === 1 ? 2e5 : 9e5, v = c.map(() => Math.round(v0 * (.6 + rnd() * .8))); v[249] = Math.round(v0 * vol); return [t + '.ST', { d: days, c, v }]; })));
+  const at = (i, h) => days[days.length - 1 - i] + 'T' + h + ':00Z', w = (title, t, a, tag) => ({ title, t, at: a, tag, source: 'Exempel', link: '#', who: '' });
+  news = { items: [w('Nordvik Energi får stor order från Tyskland', 'NVIK.ST', at(0, '07:30'), 'order'), w('Östersjö Shipping höjer utdelningen', 'OSJO.ST', at(0, '06:45'), 'utdelning'), w('Granit Bygg: Delårsrapport tredje kvartalet', 'GRAN.ST', at(1, '06:30'), 'rapport'), w('Kompass Data utser ny vd', 'KOMP.ST', at(2, '09:10'), 'ledning'), w('Silverån Gruv genomför riktad emission', 'SILV.ST', at(3, '15:20'), 'emission')] };
+  draw();
+}
+document.querySelector('nav').onclick = e => { const t = e.target.dataset.tab; if (t) { tab = t; mem.set('tab', t); draw(); scrollTo(0, 0); } };
+document.querySelector('.seg').onclick = e => { if (e.target.dataset.seg) { seg = e.target.dataset.seg; drawNews(); } };
+$('find').oninput = drawNews;
+document.addEventListener('click', e => { if (e.target.closest('[data-demo]')) e.preventDefault(); });
+$('upBody').addEventListener('toggle', e => { const t = e.target.dataset.open; if (t) e.target.open ? open.add(t) : open.delete(t); }, true);
+refresh(true); setInterval(() => { if (!demo && !document.hidden) refresh(); }, 3e5);
+}
+</script>
+</body>
+</html>

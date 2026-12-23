@@ -1,0 +1,22 @@
+[
+  {"name": "ABB", "ticker": "ABB.ST", "slugs": ["abb"], "words": ["ABB"]},
+  {"name": "Assa Abloy", "ticker": "ASSA-B.ST", "slugs": ["assa-abloy"], "words": ["Assa Abloy"]},
+  {"name": "AstraZeneca", "ticker": "AZN.ST", "slugs": ["astrazeneca"], "words": ["AstraZeneca", "Astra Zeneca"]},
+  {"name": "Atlas Copco", "ticker": "ATCO-A.ST", "slugs": ["atlas-copco", "atlas-copco-ab"], "words": ["Atlas Copco"]},
+  {"name": "Boliden", "ticker": "BOL.ST", "slugs": ["boliden"], "words": ["Boliden"]},
+  {"name": "Ericsson", "ticker": "ERIC-B.ST", "slugs": ["ericsson"], "words": ["Ericsson"]},
+  {"name": "Essity", "ticker": "ESSITY-B.ST", "slugs": ["essity"], "words": ["Essity"]},
+  {"name": "Evolution", "ticker": "EVO.ST", "slugs": ["evolution", "evolution-ab"], "words": ["Evolution Gaming"]},
+  {"name": "H&M", "ticker": "HM-B.ST", "slugs": ["h---m-hennes---mauritz-ab", "hm", "h-m"], "words": ["H&M", "Hennes & Mauritz"]},
+  {"name": "Handelsbanken", "ticker": "SHB-A.ST", "slugs": ["handelsbanken"], "words": ["Handelsbanken"]},
+  {"name": "Hexagon", "ticker": "HEXA-B.ST", "slugs": ["hexagon"], "words": ["Hexagon"]},
+  {"name": "Investor", "ticker": "INVE-B.ST", "slugs": ["investor"], "words": ["Investor AB"]},
+  {"name": "Nibe", "ticker": "NIBE-B.ST", "slugs": ["nibe", "nibe-industrier"], "words": ["Nibe"]},
+  {"name": "Nordea", "ticker": "NDA-SE.ST", "slugs": ["nordea"], "words": ["Nordea"]},
+  {"name": "Saab", "ticker": "SAAB-B.ST", "slugs": ["saab"], "words": ["Saab"]},
+  {"name": "Sandvik", "ticker": "SAND.ST", "slugs": ["sandvik"], "words": ["Sandvik"]},
+  {"name": "SEB", "ticker": "SEB-A.ST", "slugs": ["seb"], "words": ["SEB"]},
+  {"name": "Swedbank", "ticker": "SWED-A.ST", "slugs": ["swedbank"], "words": ["Swedbank"]},
+  {"name": "Telia", "ticker": "TELIA.ST", "slugs": ["telia-company", "telia"], "words": ["Telia"]},
+  {"name": "Volvo", "ticker": "VOLV-B.ST", "slugs": ["ab-volvo", "volvo"], "words": ["AB Volvo"]}
+]
