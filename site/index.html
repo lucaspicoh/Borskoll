@@ -102,7 +102,7 @@ const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(
 const ram = {}, mem = { get(k, d) { try { return JSON.parse(localStorage.getItem('bk.' + k)) ?? ram[k] ?? d; } catch { return ram[k] ?? d; } }, set(k, v) { ram[k] = v; try { localStorage.setItem('bk.' + k, JSON.stringify(v)); } catch {} } };
 const nf = (x, d = 1) => x.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d }), pc = x => (x > 0 ? '+' : '') + nf(x * 100) + ' %', kr = x => nf(x, 0) + ' kr', dir = x => x >= 0 ? 'up' : 'down';
 const mean = a => a.reduce((s, x) => s + x, 0) / (a.length || 1), sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
-let cos = [], news = { items: [] }, prices = null, locked = null, demo = false, tab = mem.get('tab', 'up'), seg = 'mine', open = new Set();
+let cos = [], news = { items: [] }, prices = null, locked = null, demo = false, tab = mem.get('tab', 'up'), seg = '', open = new Set();
 
 /* ---------- signaler ---------- */
 const SIG = {
@@ -152,6 +152,7 @@ function drawUp() {
   <h2>Stämmer signalerna?</h2><p class="soft">Så ofta låg kursen högre 5 börsdagar efter signalen, det senaste året för dina bolag. Den orange linjen är en vanlig dag: ${Math.round(share(n5.base) * 100)} %.</p><div class="sig">${Object.keys(SIG).map(k => { const a = n5.out[k], b = n21.out[k]; return `<div><div class="row" style="justify-content:space-between"><b>${SIG[k].name}</b><span>${a.length ? Math.round(share(a) * 100) + ' %' : '–'}</span></div><div class="track"><i style="width:${share(a) * 100}%"></i><u style="left:${share(n5.base) * 100}%"></u></div><p class="soft">${!a.length ? 'Har inte hänt det senaste året.' : `${a.length} gånger. I snitt ${pc(mean(a))} efter 5 dagar och ${b.length ? pc(mean(b)) : '–'} efter en månad. Vanlig dag: ${pc(mean(n5.base))} och ${pc(mean(n21.base))}.`}</p></div>`; }).join('')}</div><p class="soft">Ett år och ett fåtal bolag är ett litet underlag. Skillnader på några procentenheter kan vara ren slump.</p>`;
 }
 function drawNews() {
+  if (!seg) seg = news.items.some(n => n.t) ? 'mine' : 'all';
   document.querySelectorAll('[data-seg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.seg === seg));
   const q = $('find').value.trim().toLowerCase(), l = news.items.filter(n => (seg === 'all' || n.t) && (!q || (n.title + ' ' + (n.who || '') + ' ' + (nameOf(n.t) || '')).toLowerCase().includes(q)));
   $('newsBody').innerHTML = l.slice(0, 150).map(item).join('') || '<p class="empty" style="margin-top:12px">Inga nyheter här just nu. Alla bolag publicerar inte på de källor som appen läser.</p>';
