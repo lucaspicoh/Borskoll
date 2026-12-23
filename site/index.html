@@ -71,11 +71,12 @@ main{padding-block:18px 40px}
 </style>
 <section id="list" hidden><div id="listBody"></div></section>
 <style>
+.strat{display:grid;gap:8px;margin:10px 0}.strat button{background:var(--bg);text-align:start;font-weight:400;padding:12px 14px}.strat b,.strat span{display:block}.strat span{font-size:14px;color:var(--soft)}
 #deal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}#deal select{grid-column:1/-1}
 .hold{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 </style>
 <section id="play" hidden><div id="playBody"></div>
-  <div id="dealBox"><div class="empty" style="margin-top:14px"><h3>Låt appen köpa</h3><p>Köper för alla pengar du har kvar, lika mycket i varje bolag som har en signal, en nyhet bakom sig och tillräckligt stor handel.</p><button class="main" id="auto">Köp för allt</button><p id="autoMsg" role="status"></p><p class="soft">Ett test av en enkel regel med låtsaspengar, inte ett tips att köpa på riktigt.</p></div><h2>Köp med låtsaspengar</h2><form id="deal"><select id="dealCo" aria-label="Bolag"></select><input id="dealKr" type="number" inputmode="numeric" min="1" placeholder="Belopp i kr" aria-label="Belopp i kronor"><button class="main">Köp</button></form><p id="dealMsg" role="status"></p></div>
+  <div id="dealBox"><div class="empty" style="margin-top:14px"><h3>Låt appen köpa</h3><p>Köper för alla pengar du har kvar, lika mycket i varje bolag. Välj strategi:</p><div class="strat"><button data-auto="strong"><b>Starkast just nu</b><span>De 5 bolag som stigit mest på 6 månader. Kan stiga mycket, men också falla snabbt.</span></button><button data-auto="news"><b>Uppgång med nyhet</b><span>Bolag med en signal, en nyhet bakom sig och tillräckligt stor handel.</span></button><button data-auto="all"><b>Sprid på alla</b><span>Lika mycket i varje bolag på listan. Sprider risken mest.</span></button></div><p id="autoMsg" role="status"></p><p class="soft">Test av enkla regler med låtsaspengar, inte ett tips att köpa på riktigt.</p></div><h2>Köp med låtsaspengar</h2><form id="deal"><select id="dealCo" aria-label="Bolag"></select><input id="dealKr" type="number" inputmode="numeric" min="1" placeholder="Belopp i kr" aria-label="Belopp i kronor"><button class="main">Köp</button></form><p id="dealMsg" role="status"></p></div>
   <div id="holds"></div><button id="reset" style="margin-top:18px">Börja om med 100 000 kr</button>
   <p class="soft">Köp och sälj räknas till senaste stängningskursen med 0,25 % avgift. I verkligheten kan du få en sämre kurs.</p>
 </section>
@@ -193,12 +194,19 @@ $('deal').onsubmit = e => { e.preventDefault(); $('dealMsg').textContent = buy($
 $('holds').onclick = e => { const t = e.target.dataset.sell; if (t) { $('dealMsg').textContent = sell(t, 1); drawPlay(); } };
 
 const newsFor = x => { const end = Date.parse(x.s.d[x.i] + 'T23:59:59'); return news.items.filter(n => n.t === x.ticker && Date.parse(n.at) <= end + 864e5 && Date.parse(n.at) > end - 3 * 864e5); };
-$('auto').onclick = () => {
-  const cash = book().cash, pick = rising().filter(x => x.turn >= 5e6 && newsFor(x).length);
+const half = c => { const a = prices[c.ticker].c; return a[a.length - 1] / a[Math.max(0, a.length - 127)] - 1; };
+const PICK = {
+  strong: () => cos.filter(c => prices[c.ticker] && half(c) > 0).sort((a, b) => half(b) - half(a)).slice(0, 5),
+  news: () => rising().filter(x => x.turn >= 5e6 && newsFor(x).length),
+  all: () => cos.filter(c => prices[c.ticker])
+};
+document.querySelector('.strat').onclick = e => {
+  const b = e.target.closest('[data-auto]'); if (!b) return;
+  const cash = book().cash, pick = PICK[b.dataset.auto]();
   if (cash < 100) { $('autoMsg').textContent = 'Du har inga pengar kvar. Sälj något eller börja om först.'; return; }
-  if (!pick.length) { $('autoMsg').textContent = 'Inget bolag klarar regeln i dag, så appen köpte inget. Prova igen nästa börsdag.'; return; }
+  if (!pick.length) { $('autoMsg').textContent = 'Inget bolag klarar regeln i dag, så appen köpte inget. Välj en annan strategi eller prova igen nästa börsdag.'; return; }
   const got = pick.filter(x => buy(x.ticker, cash / pick.length).startsWith('Köpte')).map(x => x.name), used = cash - book().cash;
-  $('autoMsg').textContent = got.length ? `Köpte ${got.join(' och ')} för ${kr(used)}.` : 'Pengarna räckte inte till någon aktie.'; drawPlay();
+  $('autoMsg').textContent = got.length ? `Köpte ${got.length > 8 ? got.length + ' bolag' : got.join(', ')} för ${kr(used)}.` : 'Pengarna räckte inte till någon aktie.'; drawPlay();
 };
 
 /* ---------- bolagssidan ---------- */
